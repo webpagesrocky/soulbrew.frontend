@@ -170,9 +170,9 @@ export interface Order {
   id: string;
   code: string;
   customerName: string;
-  /** Vacío si el cliente no lo dio: el teléfono es opcional, sólo alimenta la tarjeta de puntos. */
+  /** Siempre vacío: la tarjeta de puntos se retiró. Lo traen los pedidos viejos. */
   customerPhone: string;
-  /** true si este pedido fue el que llegó a la décima visita de ese teléfono. */
+  /** Siempre false por lo mismo. */
   rewardEligible: boolean;
   status: OrderStatus;
   paymentMethod: PaymentMethod | null;
@@ -185,13 +185,6 @@ export interface Order {
   cancellationReason: string | null;
 }
 
-/** Tarjeta de puntos: doc id = teléfono. Cada 10 visitas se gana un café gratis. */
-export interface Customer {
-  phone: string;
-  name: string;
-  visits: number;
-  totalFreeEarned: number;
-}
 
 export interface CashTotals {
   cashTotal: number;

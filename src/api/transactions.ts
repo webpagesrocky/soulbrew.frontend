@@ -39,6 +39,15 @@ import type { ChosenOption, OrderItem, PaymentMethod, RecipeItem } from "../type
  */
 export const MAX_ITEMS = 5;
 
+
+/**
+ * Redondeo a 2 decimales. Sumar o restar 0.1 repetidas veces en punto flotante
+ * deja residuos como 2.7999999999999994 en la existencia de un insumo.
+ */
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
 /** Tope de personalizaciones por renglón, también impuesto por las reglas. */
 const MAX_OPTIONS = 6;
 
@@ -51,18 +60,6 @@ interface Actor {
 
 function productRef(productId: string): DocumentReference {
   return doc(db, "products", productId);
-}
-
-function customerRef(phone: string): DocumentReference {
-  return doc(db, "customers", phone);
-}
-
-/**
- * Redondeo a 2 decimales. Sumar o restar 0.1 repetidas veces en punto flotante
- * deja residuos como 2.7999999999999994 en la existencia de un insumo.
- */
-function round2(value: number): number {
-  return Math.round(value * 100) / 100;
 }
 
 /**
@@ -125,44 +122,15 @@ async function readSupplyUsage(
     }));
 }
 
-/**
- * Le resta a la tarjeta de puntos el punto que un pedido había sumado, para
- * cuando ese pedido se cancela o se borra: cumple lo mismo al revés que el
- * incremento de `createPublicOrder` (mismo módulo 10), y las reglas de
- * Firestore exigen que la resta ocurra en la misma transacción.
- */
-async function reverseLoyalty(tx: Transaction, phone: string) {
-  if (!phone) return;
-  const snap = await tx.get(customerRef(phone));
-  if (!snap.exists()) return;
-  const data = snap.data() as { visits: number; totalFreeEarned: number; name: string };
-  const newVisits = (data.visits + 9) % 10;
-  const newFree = data.totalFreeEarned - (data.visits === 0 ? 1 : 0);
-  tx.update(customerRef(phone), { visits: newVisits, totalFreeEarned: newFree });
-}
 
 export interface CreateOrderInput {
   customerName: string;
-  /** Opcional: cadena vacía si el cliente no quiso darlo. */
-  customerPhone: string;
   items: Array<{ productId: string; quantity: number; options?: ChosenOption[] }>;
 }
-
-export interface LoyaltyResult {
-  /** Visitas acumuladas después de este pedido (1-10; 10 = éste ya es el gratis). */
-  visits: number;
-  rewardEligible: boolean;
-}
-
-const PHONE_PATTERN = /^\d{10}$/;
 
 export async function createPublicOrder(input: CreateOrderInput) {
   const customerName = input.customerName.trim();
   if (customerName.length < 2) throw new OrderError("Escribe el nombre del cliente.");
-  const customerPhone = input.customerPhone.trim();
-  if (customerPhone && !PHONE_PATTERN.test(customerPhone)) {
-    throw new OrderError("El número de celular debe tener 10 dígitos.");
-  }
   // Dos veces el mismo producto se junta en un renglón sólo si lleva la misma
   // personalización: un matcha con lotus y otro con mazapán son dos cosas
   // distintas aunque salgan del mismo producto.
@@ -188,12 +156,10 @@ export async function createPublicOrder(input: CreateOrderInput) {
 
   const counterRef = doc(db, "counters", "orders");
   const orderRef = doc(collection(db, "orders"));
-  const custRef = customerPhone ? customerRef(customerPhone) : null;
 
   return runTransaction(db, async (tx) => {
     const productSnaps = await Promise.all(productIds.map((id) => tx.get(productRef(id))));
     const counterSnap = await tx.get(counterRef);
-    const custSnap = custRef ? await tx.get(custRef) : null;
 
     const byId = new Map(productSnaps.map((snapshot) => [snapshot.id, snapshot]));
 
@@ -224,35 +190,16 @@ export async function createPublicOrder(input: CreateOrderInput) {
     const sequence = ((counterSnap.data()?.value as number | undefined) ?? 0) + 1;
     const code = `SB-${String(sequence).padStart(6, "0")}`;
 
-    // Tarjeta de puntos: sólo se toca si dieron teléfono. Sube de 1 en 1 y
-    // se reinicia a 0 al llegar a 10, que es el pedido que sale gratis.
-    let loyalty: LoyaltyResult | null = null;
-    if (custRef) {
-      const previousVisits = (custSnap?.data()?.visits as number | undefined) ?? 0;
-      const previousFree = (custSnap?.data()?.totalFreeEarned as number | undefined) ?? 0;
-      const rawVisits = previousVisits + 1;
-      const rewardEligible = rawVisits === 10;
-      const storedVisits = rewardEligible ? 0 : rawVisits;
-
-      tx.set(custRef, {
-        phone: customerPhone,
-        name: customerName,
-        visits: storedVisits,
-        totalFreeEarned: previousFree + (rewardEligible ? 1 : 0),
-      });
-
-      loyalty = { visits: rawVisits, rewardEligible };
-    }
-
     tx.set(counterRef, { value: sequence });
     tx.set(orderRef, {
       code,
       sequence,
       customerName,
-      customerPhone,
-      rewardEligible: loyalty?.rewardEligible ?? false,
-      // Se pone en true cuando cancelar/borrar este pedido ya le restó el
-      // punto de la tarjeta al cliente, para no restarlo dos veces.
+      // La tarjeta de puntos se retiró. Estos tres campos se siguen
+      // escribiendo fijos porque los pedidos viejos los traen y las reglas
+      // los exigen; cambiarles la forma no aporta nada.
+      customerPhone: "",
+      rewardEligible: false,
       loyaltyReverted: false,
       status: "PENDING",
       paymentMethod: null,
@@ -266,7 +213,7 @@ export async function createPublicOrder(input: CreateOrderInput) {
       cancelledAt: null,
     });
 
-    return { id: orderRef.id, code, customerName, customerPhone, status: "PENDING" as const, total, loyalty };
+    return { id: orderRef.id, code, customerName, status: "PENDING" as const, total };
   });
 }
 
@@ -317,8 +264,6 @@ export async function cancelOrder(orderId: string, reason: string, actor: Actor)
       status: string;
       items: OrderItem[];
       cashSessionId: string | null;
-      customerPhone?: string;
-      loyaltyReverted?: boolean;
     };
     if (order.status === "CANCELLED") throw new OrderError("La orden ya está cancelada");
     if (order.items.length > MAX_ITEMS) throw new OrderError("Orden con demasiados productos para procesar");
@@ -337,12 +282,8 @@ export async function cancelOrder(orderId: string, reason: string, actor: Actor)
     // sólo entonces hay algo que devolver.
     const supplyUsage = wasPaid ? await readSupplyUsage(tx, order.items, productSnaps) : [];
 
-    // Todas las lecturas de la transacción ya ocurrieron arriba (incluida la
-    // que hace reverseLoyalty): a partir de aquí sólo hay escrituras.
-    if (!order.loyaltyReverted) {
-      await reverseLoyalty(tx, order.customerPhone ?? "");
-    }
-
+    // Todas las lecturas de la transacción ya ocurrieron arriba: de aquí en
+    // adelante sólo se escribe.
     tx.update(orderRef, {
       status: "CANCELLED",
       cancelledBy: actor.uid,
@@ -365,8 +306,7 @@ export async function cancelOrder(orderId: string, reason: string, actor: Actor)
 /**
  * Borra un pedido para siempre.
  *
- * Deshace lo que el pedido había provocado, igual que cancelar: el punto de la
- * tarjeta de puntos (si no se había devuelto ya al cancelarlo antes) y los
+ * Deshace lo que el pedido había provocado, igual que cancelar: devuelve los
  * insumos, si llegó a cobrarse. Sin esto, cada venta borrada se quedaba con su
  * leche y sus vasos descontados y el inventario se iba desviando solo.
  */
@@ -380,8 +320,6 @@ export async function deleteOrder(orderId: string) {
       status: string;
       items: OrderItem[];
       cashSessionId: string | null;
-      customerPhone?: string;
-      loyaltyReverted?: boolean;
     };
     if (order.items.length > MAX_ITEMS) throw new OrderError("Orden con demasiados productos para procesar");
 
@@ -406,11 +344,7 @@ export async function deleteOrder(orderId: string) {
       : [];
     const supplyUsage = wasPaid ? await readSupplyUsage(tx, order.items, productSnaps) : [];
 
-    // Todas las lecturas ya ocurrieron arriba (incluida la de reverseLoyalty):
-    // de aquí en adelante sólo se escribe.
-    if (!order.loyaltyReverted) {
-      await reverseLoyalty(tx, order.customerPhone ?? "");
-    }
+    // Todas las lecturas ya ocurrieron arriba: de aquí en adelante sólo se escribe.
     for (const row of supplyUsage) {
       tx.update(row.ref, { stock: round2(row.stock + row.quantity) });
     }
@@ -569,19 +503,3 @@ export async function moveSupply(
   });
 }
 
-/**
- * Merma de barra: lo que se tiró, se derramó o se dio de muestra.
- *
- * Se captura al cerrar el turno y descuenta insumos, no productos: lo que de
- * verdad se pierde es la leche derramada o el vaso roto. No duplica el
- * descuento de las ventas, que ya bajaron su receta al cobrarse.
- */
-export async function registerSupplyWaste(
-  supplyId: string,
-  quantity: number,
-  reason: string,
-  actor: Actor,
-) {
-  if (quantity <= 0) throw new OrderError("La merma debe ser mayor a cero");
-  return moveSupply(supplyId, -Math.abs(quantity), reason, actor, "WASTE");
-}

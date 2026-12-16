@@ -25,7 +25,6 @@ import { db } from "../firebase";
 import type {
   CashSession,
   Category,
-  Customer,
   InventoryMovement,
   OptionGroup,
   OptionImage,
@@ -321,6 +320,25 @@ export function subscribeOrdersBetween(
  * puede leer sus propios cortes, y las reglas rechazan la consulta entera si no
  * viene acotada. Supervisores y admin la piden sin filtro y ven todo.
  */
+/**
+ * Los cortes de un rango, de una sola vez.
+ *
+ * `subscribeCashSessions` trae los 100 más recientes, que sirve para el
+ * historial de la caja pero no para cerrar un mes: a un corte por día ese tope
+ * se alcanza en poco más de tres meses y los viejos se caerían sin avisar.
+ */
+export async function fetchCashSessionsBetween(from: Date, to: Date) {
+  const snapshot = await getDocs(
+    query(
+      collection(db, "cashSessions"),
+      where("openedAt", ">=", Timestamp.fromDate(from)),
+      where("openedAt", "<", Timestamp.fromDate(to)),
+      orderBy("openedAt", "asc"),
+    ),
+  );
+  return snapshot.docs.map(toCashSession);
+}
+
 export function subscribeCashSessions(
   userId: string | undefined,
   onData: (sessions: CashSession[]) => void,
@@ -747,28 +765,3 @@ export async function setProductOptionGroups(id: string, optionGroups: ProductOp
   await updateDoc(doc(db, "products", id), { optionGroups, updatedAt: serverTimestamp() });
 }
 
-/**
- * Tarjeta de puntos en vivo por teléfono. Alimenta tanto el mensaje justo
- * después de ordenar como la tarjeta compartible en /tarjeta/:telefono.
- * `null` significa "todavía no existe" (nunca ha comprado con ese número).
- */
-export function subscribeCustomer(
-  phone: string,
-  onData: (customer: Customer | null) => void,
-  onError: (error: Error) => void,
-) {
-  return onSnapshot(
-    doc(db, "customers", phone),
-    (snapshot) => {
-      if (!snapshot.exists()) return onData(null);
-      const data = snapshot.data();
-      onData({
-        phone: data.phone,
-        name: data.name,
-        visits: data.visits,
-        totalFreeEarned: data.totalFreeEarned,
-      });
-    },
-    onError,
-  );
-}

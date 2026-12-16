@@ -144,7 +144,6 @@ export function OrdersPanel({ user }: { user: User }) {
               <div>
                 <span className="order-code">{order.code}</span>
                 <h3>{order.customerName}</h3>
-                {order.customerPhone && <small className="order-phone">{order.customerPhone}</small>}
               </div>
               <span className={`status ${order.status.toLowerCase()}`}>
                 {statusLabel[order.status]}

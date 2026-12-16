@@ -211,23 +211,6 @@ small { color: #6d746e; }
 .sb-customizer-foot strong { font-size: 1.25rem; }
 .sb-customizer-foot .primary-button { flex: 1; margin: 0; }
 
-/* Tarjeta de puntos: aparece tras ordenar (si dieron teléfono) y en la
-   página compartible /tarjeta/:telefono. */
-.loyalty-card { background: #17120f; color: #fff; border-radius: 18px; padding: 1.75rem 1.5rem; text-align: center; }
-.loyalty-icon { width: 3rem; height: 3rem; margin: 0 auto .9rem; border-radius: 50%; background: #2f6fed; display: grid; place-items: center; }
-.loyalty-card h3 { margin: 0; font-size: 1.15rem; }
-.loyalty-sub { margin: .2rem 0 1.1rem; color: var(--sb-tan); font-size: .82rem; font-weight: 700; }
-.loyalty-cups { display: flex; flex-wrap: wrap; justify-content: center; gap: .4rem; margin-bottom: 1rem; }
-.loyalty-cup { width: 1.9rem; height: 1.9rem; border-radius: 50%; border: 1.5px dashed rgba(255,255,255,.3); display: grid; place-items: center; color: #e08a3e; }
-.loyalty-cup.filled { border-style: solid; border-color: #e08a3e; background: rgba(224,138,62,.15); }
-.loyalty-count { margin: 0; font-size: 1.3rem; font-weight: 800; }
-.loyalty-hint { margin: .3rem 0 0; color: #cbbfb2; font-size: .85rem; }
-.loyalty-page-body { max-width: 400px; margin: 2.5rem auto; padding: 0 1.25rem; text-align: center; }
-.loyalty-page-back { display: inline-block; margin-top: 1.25rem; }
-.loyalty-backdrop { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 1.5rem; background: rgba(20,10,5,.5); }
-.loyalty-modal { width: min(360px, 100%); animation: loyalty-pop .18s ease-out; }
-@keyframes loyalty-pop { from { transform: scale(.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.loyalty-modal-close { width: 100%; margin-top: .75rem; border: 0; border-radius: 12px; padding: .8rem; background: var(--sb-brown); color: #fff; font-weight: 700; }
 
 @media (min-width: 760px) {
   .sb-nav { display: flex; align-items: center; gap: 1.75rem; }
@@ -287,7 +270,6 @@ small { color: #6d746e; }
 .order-top, .order-total { display: flex; justify-content: space-between; gap: 1rem; }
 .order-code { font-size: .65rem; letter-spacing: .09em; color: #7a817b; }
 .order-top h3 { margin: .25rem 0 0; }
-.order-phone { display: block; color: #7a817b; }
 .order-reward { margin: .5rem 0 0; padding: .4rem .6rem; border-radius: 8px; background: #fbf0df; color: #9a5a1f; font-size: .78rem; font-weight: 700; }
 /* Lo que el cliente personalizó, para que en barra sepan qué preparar. */
 .order-item-options { margin: .1rem 0 .5rem; padding-left: 1.1rem; color: #7a817b; font-size: .72rem; line-height: 1.5; }
@@ -316,7 +298,6 @@ small { color: #6d746e; }
 .dark-card input { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.2); color: white; }
 .light-button { background: var(--sage); color: var(--forest); }
 /* Aviso bajo el campo de cierre: el conteo va con el fondo incluido. */
-.cash-hint { display: block; margin: -.35rem 0 .9rem; color: #b7c3b9; font-size: 11.5px; line-height: 1.4; }
 /* Cabecera plegable del historial: el título entero es el botón. */
 .history-toggle { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 1rem; border: 0; background: none; padding: 0; text-align: left; color: inherit; }
 .history-toggle .eyebrow, .history-toggle h3 { margin: 0; }
@@ -750,6 +731,55 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
    desbordar, y van pegados al encabezado. */
 .month-tabs { flex-wrap: wrap; margin-top: 4px; }
 
+/* Cierre de mes */
+/* .dashboard-grid reparte 1.6 / 1, que es para una tabla ancha con una
+   columna de apoyo. Aqui las dos tarjetas pesan igual, y sin align-items
+   las dos se estiran a la altura de la mas alta y queda hueco. */
+.close-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; margin-bottom: 18px; }
+/* `.reference-card` sólo trae borde y fondo: el padding lo pone cada
+   contenedor. `.close-grid` es un contenedor nuevo, así que sus tarjetas
+   salian pegadas al borde mientras las que cuelgan del panel sí tenían
+   margen. Se alinea con el resto: 20px 19px. */
+.close-grid > .reference-card { padding: 20px 19px; }
+/* Jost no alinea las cifras: sus dígitos varían 37% de ancho, así que en
+   una columna de dinero los decimales bailan de renglón en renglón. */
+.close-metrics .metric-card strong,
+.close-grid .report-line strong,
+.close-grid .close-bar-head strong,
+.close-grid .card-heading span,
+.close-big strong { font-variant-numeric: tabular-nums; }
+/* Las cuatro cifras caben en una fila: con el minmax de 240px la cuarta
+   se iba sola al siguiente renglon. */
+.metric-grid.close-metrics { grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); }
+.close-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; }
+.close-head h2 { margin: 0; font-size: 20px; color: #3b281d; }
+.close-badge { border-radius: 99px; padding: 4px 11px; font-size: 11px; font-weight: 750; }
+.close-badge.open { background: #fbf0dd; color: #8a6224; }
+.close-badge.done { background: #e4ecdf; color: #4f6a46; }
+.close-projection { margin: 0 0 16px; color: #7a5c42; font-size: 12px; }
+.close-projection strong { color: #3b281d; }
+/* Las flechas: verde sube, rojo baja. Nunca solas, siempre con su cifra. */
+.close-up { color: #4f6a46; font-size: 10px; font-weight: 700; }
+.close-down { color: #b2452a; font-size: 10px; font-weight: 700; }
+.close-flat { color: #a17b61; font-size: 10px; font-weight: 600; }
+/* En la cifra grande del descuadre el color manda, no el tamano del texto. */
+.close-big + .report-line { border-top: 1px solid var(--ref-border); }
+.close-big { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 4px 0 10px; }
+.close-big span { color: #7a5c42; font-size: 12px; }
+.close-big strong { font-size: 22px; font-weight: 800; }
+.close-big .close-up, .close-big .close-down { font-size: 22px; }
+.close-bar { margin-bottom: 11px; }
+.close-bar-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; margin-bottom: 5px; }
+.close-bar-head strong { color: #35231a; }
+.close-bar-head small { color: #a17b61; font-weight: 600; }
+.close-bar-track { height: 7px; border-radius: 99px; background: #f0eae4; overflow: hidden; }
+.close-bar-fill { height: 100%; border-radius: 99px; }
+.close-bar-fill.cash { background: #6d8b61; }
+.close-bar-fill.card { background: var(--ref-brown); }
+.close-bar-fill.transfer { background: #c0a083; }
+/* La variacion va debajo de la cifra, sin empujar la tarjeta. */
+.metric-card .close-up, .metric-card .close-down, .metric-card .close-flat { display: block; margin-top: 3px; }
+
 /* Selector de imagen del producto */
 .image-picker { display: grid; gap: 8px; margin-bottom: 9px; }
 .image-drop { display: block; margin: 0; padding: 14px; border: 1px dashed #ddc9b7; border-radius: 8px; background: #faf7f3; text-align: center; cursor: pointer; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 650; color: #8a5b3d; }
@@ -811,12 +841,19 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
 .order-admin-actions { display: flex; gap: 14px; align-items: center; }
 
 /* Historial */
-.history-day { padding: 19px; margin-bottom: 16px; }
+/* Los dias viven dentro de un solo recuadro: cada uno es un renglon que se
+   despliega, no una tarjeta suelta. Antes eran 30 tarjetas apiladas.
+   Ojo: `.history-list` ya es de la lista de cortes de Caja, y su regla
+   `> div { display:flex }` ponia los pedidos al lado del dia. De ahi el
+   nombre distinto. */
+.history-day { border-bottom: 1px solid var(--ref-border); }
+.history-day:last-child { border-bottom: 0; }
+.day-toggle h2 { font-size: 15px; }
 /* El encabezado del día es el botón que abre sus pedidos. */
-.day-toggle { width: 100%; border: 0; background: none; padding: 0; text-align: left; color: inherit; }
+.day-toggle { width: 100%; border: 0; background: none; padding: 13px 0; text-align: left; color: inherit; }
 .day-toggle > span { display: inline-flex; align-items: center; gap: 10px; flex: 0 0 auto; color: #a17b61; font-size: 12px; font-weight: 650; }
 .day-toggle .history-chevron { font-size: 15px; font-weight: 400; }
-.history-orders { margin-top: 14px; }
+.history-orders { margin: 2px 0 14px; padding-left: 14px; border-left: 2px solid var(--ref-border); }
 /* Renglón de recibo con su desglose de personalizaciones debajo. */
 .receipt-line { align-items: start; }
 .receipt-line > span:first-child { display: flex; flex-direction: column; gap: 2px; }
@@ -852,6 +889,10 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
 .report-line { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12px; border-bottom: 1px dotted var(--ref-border); }
 .report-line:last-child { border-bottom: 0; }
 .report-print { margin-top: 18px; text-align: right; }
+/* Desplegar una lista larga. Un mes trae decenas de productos y 31 dias:
+   se ensenan los primeros y el resto queda detras de este boton. */
+.list-more { width: 100%; margin-top: 9px; border: 1px dashed #ddcabb; border-radius: 9px; background: transparent; padding: 9px; color: #7a5c42; font-size: 11px; font-weight: 750; cursor: pointer; }
+.list-more:hover { border-color: var(--ref-brown); border-style: solid; background: #faf6f2; color: var(--ref-brown); }
 /* Selector de periodo del reporte: va encima de la barra de navegación. */
 .period-switch { width: max-content; margin-bottom: 10px; }
 /* Cada mes del resumen es un botón que lleva a ese mes, pero se lee como un
@@ -1093,17 +1134,24 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
 .reference-shell .order-card small { color: #916b52; }
 .reference-shell .order-actions button { border-color: #ddcabb; border-radius: 7px; color: #67442f; }
 .reference-shell .order-actions button:hover { border-color: var(--ref-brown); background: #f8f1eb; }
-.reference-shell .dark-card { background: var(--ref-brown); border-color: var(--ref-brown); }
-.reference-shell .dark-card .primary-button { background: #f1e3d2; color: var(--ref-brown-deep); }
+/* Caja actual. Era café saturado con texto blanco: pesaba demasiado al lado
+   de las tarjetas claras y su nota de ayuda quedaba en contraste 2.14:1. En
+   crema sigue distinguiéndose de las demás sin gritar, y todo se lee. */
+.reference-shell .dark-card { background: #faf3ec; border-color: #ecdccd; color: #35231a; }
+.reference-shell .dark-card .eyebrow { color: #8a6244; }
+.reference-shell .dark-card p:not(.eyebrow) { color: #7a5c42; }
+.reference-shell .dark-card label { color: #7a5c42; }
+.reference-shell .dark-card .cash-amount { color: var(--ref-brown); }
+.reference-shell .dark-card input { background: #fff; border-color: #ecdccd; color: #35231a; }
+.reference-shell .dark-card .session-edit { border-color: #d9c3ae; color: #67442f; }
+.reference-shell .dark-card .session-edit:hover:enabled { border-color: var(--ref-brown); background: #f3e7db; }
+.reference-shell .dark-card .primary-button { background: var(--ref-brown); color: #fff; }
 .reference-shell .feature-card h3 { color: #3c281d; font-weight: 700; }
-/* Esa regla es para las tarjetas claras, pero la tarjeta de Caja actual
-   tambien es .feature-card: sobre el cafe el titulo quedaba en contraste
-   1.25:1, practicamente invisible. Misma especificidad, va despues. */
-.reference-shell .dark-card h3 { color: #fff; }
 .reference-shell th { background: #f5f0ea; color: #8b654d; }
 
 @media (max-width: 1200px) {
   .metric-grid { grid-template-columns: repeat(3, minmax(160px, 1fr)); }
+  .metric-grid.close-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu-admin-grid { grid-template-columns: 290px minmax(0, 1fr); }
 }
 
@@ -1126,6 +1174,14 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
   .metric-card:last-child { grid-column: 1 / -1; }
   .metric-icon { width: 36px; height: 36px; }
   .metric-card strong { font-size: 17px; }
+  /* La regla de arriba estira la ultima tarjeta porque el tablero tiene
+     cinco (impar). El cierre tiene cuatro: no hay hueco que rellenar. */
+  .close-metrics .metric-card:last-child { grid-column: auto; }
+  /* Y a 375px el icono deja 84px para el valor, donde $43,852.00 pide 97
+     y se cortaba en "$43,85...". La cifra es el punto de la tarjeta; el
+     icono es decoracion, asi que en telefono se va. */
+  .close-metrics .metric-icon { display: none; }
+  .close-metrics .metric-card { gap: 0; }
   .compact-order { grid-template-columns: 1fr auto; padding: 8px 0; }
   .compact-order .reference-status { grid-column: 1 / -1; justify-self: start; }
   .menu-side-stack { grid-template-columns: 1fr; }
@@ -1147,22 +1203,9 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
   .reference-heading-row .segmented { width: 100%; }
 }
 
-/* Consulta de la tarjeta de puntos desde la página pública. */
-.sb-card-lookup { max-width: 640px; margin: 0 auto; padding: 2.5rem 1.1rem; text-align: center; }
-.sb-card-lookup h2 { margin: .35rem 0 .5rem; font-size: 1.6rem; }
-.sb-card-lookup > p:last-of-type { margin: 0 0 1.1rem; color: #6b6158; }
-.sb-card-lookup form { display: flex; gap: .6rem; flex-wrap: wrap; justify-content: center; }
-.sb-card-lookup input { flex: 1 1 220px; max-width: 320px; }
-.sb-card-lookup button:disabled { opacity: .45; }
-/* Guardar la tarjeta en el celular. */
-.loyalty-save { margin: 1.4rem auto 0; max-width: 360px; text-align: center; }
-.loyalty-save small { display: block; margin-top: .75rem; color: #6b6158; font-size: 12.5px; line-height: 1.5; }
-.loyalty-saved { margin: .6rem 0 0; color: #2f6b45; font-size: 13px; font-weight: 650; }
 /* Dentro de la ventana que sale al ordenar el fondo es oscuro, así que el
    mismo texto de ayuda que se lee bien en la página de la tarjeta aquí se
    perdía contra el fondo. */
-.loyalty-modal .loyalty-save small { color: #d7ccc0; }
-.loyalty-modal .loyalty-saved { color: #a8dcbd; }
 
 /* Personalizaciones en el ticket de barra. */
 .manual-line-options { margin: 4px 0 0; padding-left: 14px; color: #8a7a6d; font-size: 11.5px; line-height: 1.5; }
@@ -1202,4 +1245,7 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
      renglones a media palabra. Van uno debajo del otro. */
   .day-toggle { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
   .day-toggle h2 { font-size: 14px; }
+  .close-grid { grid-template-columns: 1fr; }
+  .close-head { gap: 6px; }
+  .close-big strong, .close-big .close-up, .close-big .close-down { font-size: 19px; }
 }

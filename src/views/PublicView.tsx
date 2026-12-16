@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   subscribeCategories,
   subscribeOptionGroups,
@@ -8,10 +8,8 @@ import {
 } from "../api/collections";
 import { errorMessage } from "../api/errors";
 import { resolveOptionGroups } from "../api/options";
-import { createPublicOrder, MAX_ITEMS, type LoyaltyResult } from "../api/transactions";
+import { createPublicOrder, MAX_ITEMS } from "../api/transactions";
 import { Icon } from "../components/Icon";
-import { LoyaltyCard } from "../components/LoyaltyCard";
-import { SaveCardButton } from "../components/SaveCardButton";
 import { ProductCustomizer } from "../components/ProductCustomizer";
 import type { ChosenOption, Category, OptionGroup, OptionImage, Product, ProductCategory } from "../types";
 
@@ -51,16 +49,12 @@ export function PublicView() {
     null,
   );
   const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [logoBroken, setLogoBroken] = useState(false);
-  const [loyalty, setLoyalty] = useState<{ name: string; phone: string; result: LoyaltyResult } | null>(null);
-  const [lookupPhone, setLookupPhone] = useState("");
-  const navigate = useNavigate();
 
   // El menú se mantiene en vivo: si en el panel interno agotan o desactivan un
   // producto, desaparece de la carta sin que nadie recargue la página.
@@ -182,9 +176,6 @@ export function PublicView() {
     event.preventDefault();
     if (!cart.length) return setError("Elige al menos un producto.");
     if (customerName.trim().length < 2) return setError("Escribe tu nombre.");
-    if (customerPhone && !/^\d{10}$/.test(customerPhone)) {
-      return setError("El número de celular debe tener 10 dígitos.");
-    }
     setSending(true);
     setError("");
     // El "¡Orden recibida!" de la vez pasada se queda colgado si no se limpia,
@@ -193,7 +184,6 @@ export function PublicView() {
     try {
       const order = await createPublicOrder({
         customerName,
-        customerPhone,
         items: cart.map((line) => ({
           productId: line.productId,
           quantity: line.quantity,
@@ -201,11 +191,7 @@ export function PublicView() {
         })),
       });
       setMessage(`¡Orden ${order.code} recibida! Paga ${money.format(order.total)} en caja.`);
-      if (order.loyalty) {
-        setLoyalty({ name: order.customerName, phone: order.customerPhone, result: order.loyalty });
-      }
       setCustomerName("");
-      setCustomerPhone("");
       setCart([]);
       setCartOpen(false);
     } catch (reason) {
@@ -317,32 +303,6 @@ export function PublicView() {
             {!categoryProducts.length && <p className="sb-empty">Próximamente en esta categoría.</p>}
           </div>
         )}
-      </section>
-
-      {/* Hasta ahora la tarjeta sólo aparecía al terminar un pedido y se
-          perdía al cerrarla: no había forma de volver a verla sin ordenar otra
-          vez. Con el teléfono se abre cuando quieran. */}
-      <section className="sb-card-lookup" id="tarjeta">
-        <p className="sb-eyebrow">Tarjeta de puntos</p>
-        <h2>Consulta tu tarjeta</h2>
-        <p>Cada 10 compras, una bebida va por nuestra cuenta. Escribe tu celular y mírala.</p>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (/^\d{10}$/.test(lookupPhone)) navigate(`/tarjeta/${lookupPhone}`);
-          }}
-        >
-          <input
-            value={lookupPhone}
-            onChange={(event) => setLookupPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
-            inputMode="numeric"
-            placeholder="Tu celular, 10 dígitos"
-            aria-label="Tu número de celular"
-          />
-          <button className="primary-button" disabled={lookupPhone.length !== 10}>
-            Ver mi tarjeta
-          </button>
-        </form>
       </section>
 
       <section className="sb-follow" id="follow">
@@ -461,20 +421,10 @@ export function PublicView() {
                 required
                 placeholder="¿A nombre de quién?"
               />
-              <label>Tu número de celular (opcional)</label>
-              <input
-                value={customerPhone}
-                onChange={(event) => setCustomerPhone(event.target.value.replace(/\D/g, "").slice(0, 10))}
-                inputMode="numeric"
-                pattern="[0-9]{10}"
-                maxLength={10}
-                placeholder="10 dígitos"
-              />
               <button className="primary-button" disabled={sending || !cart.length}>{sending ? "Enviando…" : "Enviar orden"}</button>
             </form>
             <small>
-              Danos tu celular y activa tu tarjeta de puntos: cada 10 compras, una bebida sale gratis. El
-              método de pago se elige directamente en caja.
+              El método de pago se elige directamente en caja.
             </small>
           </div>
         </div>
@@ -499,24 +449,6 @@ export function PublicView() {
         />
       )}
 
-      {loyalty && (
-        <div className="loyalty-backdrop" onClick={() => setLoyalty(null)}>
-          <div className="loyalty-modal" onClick={(event) => event.stopPropagation()}>
-            <LoyaltyCard
-              name={loyalty.name}
-              visits={loyalty.result.visits}
-              rewardEligible={loyalty.result.rewardEligible}
-            />
-            {/* Aquí es donde de verdad conviene ofrecerlo: la tarjeta está
-                enfrente y el momento se pasa en cuanto cierran. Antes había
-                que buscarla con el teléfono para poder guardarla. */}
-            <SaveCardButton phone={loyalty.phone} />
-            <button type="button" className="loyalty-modal-close" onClick={() => setLoyalty(null)}>
-              Listo
-            </button>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

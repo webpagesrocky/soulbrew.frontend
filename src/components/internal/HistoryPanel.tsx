@@ -149,19 +149,21 @@ export function HistoryPanel({ user }: { user: User }) {
         </div>
       )}
 
-      {byDay.map(([day, dayOrders]) => {
+      {!!byDay.length && (
+        <article className="reference-card history-days">
+          {byDay.map(([day, dayOrders]) => {
         const paid = dayOrders.filter((order) => order.status === "PAID");
         const dayTotal = paid.reduce((sum, order) => sum + order.total, 0);
         const open = openDays.includes(day);
         return (
-          <article className="reference-card history-day" key={day}>
-            <button
-              type="button"
-              className="card-heading day-toggle"
-              onClick={() => toggleDay(day)}
-              aria-expanded={open}
-            >
-              <h2>{day}</h2>
+            <div className="history-day" key={day}>
+              <button
+                type="button"
+                className="card-heading day-toggle"
+                onClick={() => toggleDay(day)}
+                aria-expanded={open}
+              >
+                <h2>{day}</h2>
               <span>
                 {paid.length} {paid.length === 1 ? "venta" : "ventas"} · {money.format(dayTotal)}
                 <b className={`history-chevron ${open ? "open" : ""}`} aria-hidden="true">
@@ -169,7 +171,7 @@ export function HistoryPanel({ user }: { user: User }) {
                 </b>
               </span>
             </button>
-            <div className="history-orders" hidden={!open}>
+              <div className="history-orders" hidden={!open}>
               {dayOrders.map((order) => (
                 <div className="history-order" key={order.id}>
                   <div>
@@ -191,10 +193,12 @@ export function HistoryPanel({ user }: { user: User }) {
                   </button>
                 </div>
               ))}
+              </div>
             </div>
-          </article>
-        );
-      })}
+          );
+          })}
+        </article>
+      )}
 
       {!byDay.length && !error && (
         <div className="empty-state">No hubo pedidos en {monthLabel(month)}.</div>
@@ -208,7 +212,6 @@ export function HistoryPanel({ user }: { user: User }) {
               <h2>{openReceipt.code}</h2>
               <p>
                 {openReceipt.customerName}
-                {openReceipt.customerPhone && ` · ${openReceipt.customerPhone}`}
                 <br />
                 {openReceipt.createdAt?.toLocaleString("es-MX")}
               </p>

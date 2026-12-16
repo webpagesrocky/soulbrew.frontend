@@ -188,13 +188,6 @@ export function CashPanel({ user }: { user: User }) {
               onChange={(event) => setAmount(event.target.value)}
               required
             />
-            {/* Sin esta aclaración es fácil contar sólo lo vendido y sacar el
-                fondo aparte, y entonces el descuadre sale en falso. */}
-            {current && (
-              <small className="cash-hint">
-                Cuenta todo el cajón, incluido el fondo con el que abriste.
-              </small>
-            )}
             <button className="primary-button light-button" disabled={busy}>
               {busy
                 ? "Procesando…"

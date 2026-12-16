@@ -18,11 +18,19 @@ import { errorMessage } from "../../api/errors";
 import type { Category, Order, Product, Supply, SupplyMovement, User } from "../../types";
 import { Icon } from "../Icon";
 import { SuppliesSection } from "./SuppliesSection";
-import { SupplyForecast } from "./SupplyForecast";
 
 const money = new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" });
 
 const methodLabel = { CASH: "Efectivo", CARD: "Tarjeta", TRANSFER: "Transferencia" } as const;
+
+/**
+ * Filas que se ven de una lista antes de desplegarla.
+ *
+ * Un mes trae decenas de productos y treinta y un dias: la tarjeta se
+ * volvia una lista interminable en la que ya no se encontraba nada. Se
+ * ensenan las primeras y el resto queda detras de "Ver todo".
+ */
+const VISIBLES = 5;
 
 /** Lunes de la semana a la que pertenece `date`. */
 function startOfWeek(date: Date): Date {
@@ -56,12 +64,13 @@ export function ReportsPanel({ user }: { user: User }) {
   // Abre en Ventas: es lo que se consulta a diario. Antes abría en Inventario
   // y las ventas del mes quedaban escondidas detrás de una pestaña.
   const [view, setView] = useState<"sales" | "inventory">("sales");
-  const [inventoryTab, setInventoryTab] = useState<"forecast" | "supplies">("forecast");
   // El mes es lo que se compara contra el banco y contra lo que la dueña
   // cuenta, así que es el periodo por defecto; la semana sigue disponible.
   const [period, setPeriod] = useState<"week" | "month">("month");
   const [offset, setOffset] = useState(0);
   const [months, setMonths] = useState<MonthSales[] | null>(null);
+  const [verProductos, setVerProductos] = useState(false);
+  const [verDias, setVerDias] = useState(false);
   const [orders, setOrders] = useState<Order[]>([]);
   const [movements, setMovements] = useState<SupplyMovement[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -382,7 +391,7 @@ export function ReportsPanel({ user }: { user: User }) {
               <span>Costo</span>
               <span>Ganancia</span>
             </div>
-            {data.topProducts.map((row) => (
+            {(verProductos ? data.topProducts : data.topProducts.slice(0, VISIBLES)).map((row) => (
               <div className="report-row" key={row.name}>
                 <span>{row.name}</span>
                 <span>{row.qty}</span>
@@ -391,6 +400,17 @@ export function ReportsPanel({ user }: { user: User }) {
                 <strong>{money.format(row.revenue - row.cost)}</strong>
               </div>
             ))}
+            {data.topProducts.length > VISIBLES && (
+              <button
+                type="button"
+                className="list-more"
+                onClick={() => setVerProductos((valor) => !valor)}
+              >
+                {verProductos
+                  ? "Ver s\u00f3lo los 5 primeros"
+                  : `Ver los ${data.topProducts.length} productos`}
+              </button>
+            )}
             {!data.topProducts.length && (
               <p className="reference-empty">
                 No hubo ventas en {period === "month" ? "este mes" : "esta semana"}.
@@ -409,13 +429,29 @@ export function ReportsPanel({ user }: { user: User }) {
           </article>
 
           <article className="reference-card">
-            <h2>Por día</h2>
-            {data.byDay.map(([day, amount]) => (
+            <div className="card-heading">
+              <h2>Por día</h2>
+              <span>
+                {verDias || data.byDay.length <= VISIBLES
+                  ? `${data.byDay.length} días`
+                  : `últimos ${VISIBLES} de ${data.byDay.length}`}
+              </span>
+            </div>
+            {(verDias ? data.byDay : data.byDay.slice(0, VISIBLES)).map(([day, amount]) => (
               <div className="report-line" key={day}>
                 <span>{day}</span>
                 <strong>{money.format(amount)}</strong>
               </div>
             ))}
+            {data.byDay.length > VISIBLES && (
+              <button
+                type="button"
+                className="list-more"
+                onClick={() => setVerDias((valor) => !valor)}
+              >
+                {verDias ? "Ver s\u00f3lo los \u00faltimos 5" : `Ver los ${data.byDay.length} días`}
+              </button>
+            )}
             {!data.byDay.length && <p className="reference-empty">Sin movimiento.</p>}
           </article>
         </div>
@@ -469,37 +505,15 @@ export function ReportsPanel({ user }: { user: User }) {
       )}
 
       {view === "inventory" && (
-        <>
-          <div className="inventory-tabs">
-            <button
-              className={inventoryTab === "forecast" ? "active" : ""}
-              onClick={() => setInventoryTab("forecast")}
-            >
-              Qué comprar
-            </button>
-            <button
-              className={inventoryTab === "supplies" ? "active" : ""}
-              onClick={() => setInventoryTab("supplies")}
-            >
-              Insumos
-            </button>
-          </div>
-
-          {inventoryTab === "forecast" && <SupplyForecast onError={setError} />}
-
-          {inventoryTab === "supplies" && (
-            <SuppliesSection
-              user={user}
-              from={range.from}
-              onError={setError}
-              onMessage={(text) => {
-                setMessage(text);
-                setError("");
-              }}
-            />
-          )}
-
-        </>
+        <SuppliesSection
+          user={user}
+          from={range.from}
+          onError={setError}
+          onMessage={(text) => {
+            setMessage(text);
+            setError("");
+          }}
+        />
       )}
     </section>
   );
