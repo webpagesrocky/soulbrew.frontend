@@ -348,6 +348,7 @@ export function ManualOrder({ user, onClose, onDone }: Props) {
           groups={groups}
           images={images}
           initial={customizing.line?.options ?? []}
+          editing={Boolean(customizing.line)}
           initialQuantity={customizing.line?.quantity ?? 1}
           onClose={() => setCustomizing(null)}
           onConfirm={(options, quantity) => {

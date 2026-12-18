@@ -11,6 +11,8 @@ interface Props {
   images: OptionImage[];
   /** Selección con la que abre, para poder editar algo que ya está en el carrito. */
   initial?: ChosenOption[];
+  /** True cuando se abre desde el carrito para corregir un renglon. */
+  editing?: boolean;
   initialQuantity?: number;
   /** Nota con la que abre, para poder editarla sin volver a escribirla. */
   initialNote?: string;
@@ -43,6 +45,7 @@ export function ProductCustomizer({
   groups,
   images,
   initial = [],
+  editing = false,
   initialQuantity = 1,
   initialNote = "",
   onClose,
@@ -257,7 +260,7 @@ export function ProductCustomizer({
             <strong>{money.format(unitPrice * quantity)}</strong>
           </div>
           <button className="primary-button" onClick={confirm}>
-            {initial.length || initialQuantity > 1 ? "Guardar cambios" : "Agregar"}
+            {editing ? "Guardar cambios" : "Agregar"}
           </button>
         </div>
       </div>

@@ -479,16 +479,22 @@ export function PublicView() {
           groups={groups}
           images={optionImages}
           initial={customizing.line?.options ?? []}
+          editing={Boolean(customizing.line)}
           initialQuantity={customizing.line?.quantity ?? 1}
           initialNote={customizing.line?.note ?? ""}
           onClose={() => setCustomizing(null)}
           onConfirm={(options, quantity, note) => {
             // Editar un renglón lo reemplaza: se quita el viejo y se agrega con
             // lo nuevo, que de paso lo funde con otro igual si ya existía.
+            const veniaDelCarrito = Boolean(customizing.line);
             if (customizing.line) removeLine(customizing.line.id);
             addLine(customizing.product.id, options, quantity, note);
             setCustomizing(null);
-            setCartOpen(true);
+            // Agregar NO abre el carrito: el cliente se queda en el menú para
+            // seguir echando bebidas a la bolsa. Antes el cajón saltaba encima
+            // despues de cada producto y la orden se sentia de una en una.
+            // Si venía de "Editar" sí se regresa, que es de donde salió.
+            if (veniaDelCarrito) setCartOpen(true);
           }}
         />
       )}
