@@ -235,6 +235,7 @@ export function HistoryPanel({ user }: { user: User }) {
                       {option.priceDelta > 0 && ` (${money.format(option.priceDelta)})`}
                     </small>
                   ))}
+                  {item.note && <small className="receipt-note">“{item.note}”</small>}
                   {item.quantity > 1 && <small>{money.format(item.unitPrice)} c/u</small>}
                 </span>
                 <span>{money.format(item.subtotal)}</span>

@@ -173,6 +173,7 @@ export function OrdersPanel({ user }: { user: User }) {
                       ))}
                     </ul>
                   )}
+                  {item.note && <p className="order-item-note">“{item.note}”</p>}
                 </div>
               ))}
             </div>

@@ -20,6 +20,9 @@ interface Props {
 export function CategoryManager({ categories, products, onMessage, onError }: Props) {
   const [busy, setBusy] = useState(false);
   const [recipeOf, setRecipeOf] = useState<Category | null>(null);
+  /** Id de la categoría que se está renombrando, y el borrador del cambio. */
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [draft, setDraft] = useState({ name: "", emoji: "" });
 
   const usageCount = (id: string) => products.filter((product) => product.category === id).length;
 
@@ -47,6 +50,49 @@ export function CategoryManager({ categories, products, onMessage, onError }: Pr
       onMessage(`Categoría "${name}" creada.`);
     } catch (reason) {
       onError(errorMessage(reason, "No se pudo crear la categoría"));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function startEdit(category: Category) {
+    setEditingId(category.id);
+    setDraft({ name: category.name, emoji: category.emoji });
+  }
+
+  function cancelEdit() {
+    setEditingId(null);
+    setDraft({ name: "", emoji: "" });
+  }
+
+  /**
+   * Renombra la categoría SIN tocar su id. El id se generó del nombre original
+   * y es a lo que apunta `product.category`: cambiarlo dejaría a los productos
+   * colgados de una categoría inexistente. Aquí sólo cambia lo que se lee.
+   */
+  async function saveEdit(category: Category) {
+    const name = draft.name.trim();
+    const emoji = draft.emoji.trim();
+
+    if (name.length < 2) return onError("El nombre necesita al menos 2 letras.");
+    if (name.length > 40) return onError("El nombre no puede pasar de 40 caracteres.");
+    const repetida = categories.some(
+      (item) => item.id !== category.id && item.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (repetida) return onError(`Ya hay otra categoría que se llama "${name}".`);
+    if (name === category.name && emoji === category.emoji) return cancelEdit();
+
+    setBusy(true);
+    try {
+      await updateCategory(category.id, { ...category, name, emoji });
+      onMessage(
+        name === category.name
+          ? `Emoji de "${name}" actualizado.`
+          : `"${category.name}" ahora se llama "${name}".`,
+      );
+      cancelEdit();
+    } catch (reason) {
+      onError(errorMessage(reason, "No se pudo renombrar la categoría"));
     } finally {
       setBusy(false);
     }
@@ -86,6 +132,51 @@ export function CategoryManager({ categories, products, onMessage, onError }: Pr
       <div className="category-list">
         {categories.map((category) => {
           const inUse = usageCount(category.id);
+
+          // Mientras se renombra, la fila se convierte en el formulario. Los
+          // inputs van SIN <form> propio porque esto ya vive dentro del alta:
+          // un form anidado no es válido y el Enter se atiende a mano.
+          if (editingId === category.id) {
+            return (
+              <div className="category-row category-row-edit" key={category.id}>
+                <input
+                  className="category-edit-emoji"
+                  value={draft.emoji}
+                  maxLength={4}
+                  aria-label="Emoji"
+                  placeholder="🍵"
+                  onChange={(event) => setDraft({ ...draft, emoji: event.target.value })}
+                />
+                <input
+                  className="category-edit-name"
+                  value={draft.name}
+                  maxLength={40}
+                  autoFocus
+                  aria-label="Nombre de la categoría"
+                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter") {
+                      event.preventDefault();
+                      void saveEdit(category);
+                    }
+                    if (event.key === "Escape") cancelEdit();
+                  }}
+                />
+                <button
+                  type="button"
+                  className="reference-primary"
+                  disabled={busy}
+                  onClick={() => void saveEdit(category)}
+                >
+                  Guardar
+                </button>
+                <button type="button" className="pill-off" disabled={busy} onClick={cancelEdit}>
+                  Cancelar
+                </button>
+              </div>
+            );
+          }
+
           return (
             <div className="category-row" key={category.id}>
               <span className="category-emoji">{category.emoji || "•"}</span>
@@ -97,6 +188,15 @@ export function CategoryManager({ categories, products, onMessage, onError }: Pr
                     ` · ${category.recipe.length} ${category.recipe.length === 1 ? "insumo" : "insumos"}`}
                 </small>
               </div>
+              <button
+                type="button"
+                className="pill-off"
+                disabled={busy}
+                title="Cambiar el nombre o el emoji"
+                onClick={() => startEdit(category)}
+              >
+                Renombrar
+              </button>
               <button
                 type="button"
                 className={category.recipe.length ? "pill-on" : "pill-off"}

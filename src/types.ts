@@ -164,6 +164,8 @@ export interface OrderItem {
   unitPrice: number;
   subtotal: number;
   options: ChosenOption[];
+  /** Lo que el cliente pidio a mano. Vacio o ausente en casi todos. */
+  note?: string;
 }
 
 export interface Order {

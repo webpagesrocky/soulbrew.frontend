@@ -12,12 +12,17 @@ interface Props {
   /** Selección con la que abre, para poder editar algo que ya está en el carrito. */
   initial?: ChosenOption[];
   initialQuantity?: number;
+  /** Nota con la que abre, para poder editarla sin volver a escribirla. */
+  initialNote?: string;
   onClose: () => void;
-  onConfirm: (options: ChosenOption[], quantity: number) => void;
+  onConfirm: (options: ChosenOption[], quantity: number, note: string) => void;
 }
 
 /** Tope por bebida, también impuesto por las reglas de Firestore. */
 const MAX_QTY = 20;
+
+/** Largo máximo de la nota, también impuesto por las reglas. */
+const MAX_NOTE = 200;
 
 /**
  * La selección en pantalla arrastra la foto de cada opción, que no se guarda
@@ -39,6 +44,7 @@ export function ProductCustomizer({
   images,
   initial = [],
   initialQuantity = 1,
+  initialNote = "",
   onClose,
   onConfirm,
 }: Props) {
@@ -62,6 +68,7 @@ export function ProductCustomizer({
     }),
   );
   const [quantity, setQuantity] = useState(initialQuantity);
+  const [note, setNote] = useState(initialNote);
   const [showErrors, setShowErrors] = useState(false);
 
   const applicable = useMemo(() => resolveOptionGroups(product, groups), [product, groups]);
@@ -130,6 +137,7 @@ export function ProductCustomizer({
         priceDelta,
       })),
       quantity,
+      note.trim(),
     );
   }
 
@@ -213,6 +221,23 @@ export function ProductCustomizer({
               </section>
             );
           })}
+
+          <section className="sb-optgroup">
+            <h3>
+              Agrega una nota <small>(opcional)</small>
+            </h3>
+            <textarea
+              className="sb-note"
+              value={note}
+              onChange={(event) => setNote(event.target.value.slice(0, MAX_NOTE))}
+              rows={2}
+              maxLength={MAX_NOTE}
+              placeholder="Escribe aquí cualquier observación para la preparación"
+            />
+            <span className="sb-note-count">
+              {note.length}/{MAX_NOTE}
+            </span>
+          </section>
 
           <section className="sb-optgroup">
             <h3>Cantidad</h3>

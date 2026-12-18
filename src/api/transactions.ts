@@ -51,6 +51,9 @@ function round2(value: number): number {
 /** Tope de personalizaciones por renglón, también impuesto por las reglas. */
 const MAX_OPTIONS = 6;
 
+/** Largo máximo de la nota del cliente, también impuesto por las reglas. */
+const MAX_NOTE = 200;
+
 export class OrderError extends Error {}
 
 interface Actor {
@@ -125,7 +128,7 @@ async function readSupplyUsage(
 
 export interface CreateOrderInput {
   customerName: string;
-  items: Array<{ productId: string; quantity: number; options?: ChosenOption[] }>;
+  items: Array<{ productId: string; quantity: number; options?: ChosenOption[]; note?: string }>;
 }
 
 export async function createPublicOrder(input: CreateOrderInput) {
@@ -134,13 +137,19 @@ export async function createPublicOrder(input: CreateOrderInput) {
   // Dos veces el mismo producto se junta en un renglón sólo si lleva la misma
   // personalización: un matcha con lotus y otro con mazapán son dos cosas
   // distintas aunque salgan del mismo producto.
-  const lines = new Map<string, { productId: string; quantity: number; options: ChosenOption[] }>();
+  const lines = new Map<
+    string,
+    { productId: string; quantity: number; options: ChosenOption[]; note: string }
+  >();
   for (const item of input.items) {
     const options = item.options ?? [];
-    const key = `${item.productId}|${options.map((o) => o.optionId).sort().join(",")}`;
+    // La nota entra en la clave: dos bebidas iguales con notas distintas son
+    // dos renglones, porque fundirlas perderia una de las dos notas.
+    const note = (item.note ?? "").trim().slice(0, MAX_NOTE);
+    const key = `${item.productId}|${options.map((o) => o.optionId).sort().join(",")}|${note}`;
     const line = lines.get(key);
     if (line) line.quantity += item.quantity;
-    else lines.set(key, { productId: item.productId, quantity: item.quantity, options });
+    else lines.set(key, { productId: item.productId, quantity: item.quantity, options, note });
   }
 
   const rows = [...lines.values()];
@@ -184,6 +193,7 @@ export async function createPublicOrder(input: CreateOrderInput) {
         unitPrice,
         subtotal,
         options: row.options,
+        note: row.note,
       });
     }
 

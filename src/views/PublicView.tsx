@@ -31,11 +31,16 @@ interface CartLine {
   productId: string;
   quantity: number;
   options: ChosenOption[];
+  /** Lo que el cliente escribio para esta bebida. */
+  note: string;
 }
 
 /** Identidad de un renglón: mismo producto y mismas opciones se suman. */
-function lineKey(productId: string, options: ChosenOption[]) {
-  return `${productId}|${options.map((option) => option.optionId).sort().join(",")}`;
+function lineKey(productId: string, options: ChosenOption[], note: string) {
+  // La nota entra en la identidad del renglon a proposito: dos bebidas
+  // iguales con notas distintas son dos cosas distintas para la barra, y
+  // fundirlas perderia una de las dos notas sin avisar.
+  return `${productId}|${options.map((option) => option.optionId).sort().join(",")}|${note}`;
 }
 
 export function PublicView() {
@@ -49,7 +54,8 @@ export function PublicView() {
     null,
   );
   const [customerName, setCustomerName] = useState("");
-  const [message, setMessage] = useState("");
+  /** Orden recién enviada. Mientras exista, el cajón muestra el recibo. */
+  const [receipt, setReceipt] = useState<{ code: string; total: number; name: string } | null>(null);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
@@ -106,7 +112,12 @@ export function PublicView() {
   }, [categories]);
 
   const activeCategory = categories.find((item) => item.id === category) ?? null;
-  const categoryProducts = products.filter((product) => product.category === category);
+  // Lo agotado se va al final: el cliente ve primero lo que sí puede pedir.
+  // El orden del catálogo se respeta dentro de cada grupo porque sort() es
+  // estable, así que esto no revuelve el menú, sólo baja los agotados.
+  const categoryProducts = products
+    .filter((product) => product.category === category)
+    .sort((a, b) => Number(a.soldOut ?? false) - Number(b.soldOut ?? false));
 
   const productOf = (id: string) => products.find((product) => product.id === id);
 
@@ -128,14 +139,19 @@ export function PublicView() {
    * derecho al carrito: no tiene caso enseñar una ventana sin nada que elegir.
    */
   function openProduct(product: Product) {
-    if (!resolveOptionGroups(product, groups).length) return addLine(product.id, [], 1);
+    // Antes, un producto sin personalizaciones se agregaba directo al carrito.
+    // Con la nota eso dejaria a las galletas y las gomitas sin forma de pedir
+    // nada a mano, asi que ahora todo pasa por la ventana: ahi estan la foto,
+    // la descripcion, la cantidad y la nota.
     setCustomizing({ product, line: null });
   }
 
-  function addLine(productId: string, options: ChosenOption[], quantity: number) {
-    const key = lineKey(productId, options);
+  function addLine(productId: string, options: ChosenOption[], quantity: number, note = "") {
+    const key = lineKey(productId, options, note);
     setCart((current) => {
-      const existing = current.find((line) => lineKey(line.productId, line.options) === key);
+      const existing = current.find(
+        (line) => lineKey(line.productId, line.options, line.note) === key,
+      );
       if (existing) {
         return current.map((line) =>
           line === existing
@@ -152,7 +168,7 @@ export function PublicView() {
         return current;
       }
       setError("");
-      return [...current, { id: `${key}-${Date.now()}`, productId, options, quantity }];
+      return [...current, { id: `${key}-${Date.now()}`, productId, options, quantity, note }];
     });
   }
 
@@ -172,15 +188,22 @@ export function PublicView() {
     setCart((current) => current.filter((line) => line.id !== lineId));
   }
 
+  /** Cierra el cajón y borra lo de la orden anterior (recibo y errores). */
+  function closeCart() {
+    setCartOpen(false);
+    setReceipt(null);
+    setError("");
+  }
+
   async function placeOrder(event: React.FormEvent) {
     event.preventDefault();
     if (!cart.length) return setError("Elige al menos un producto.");
     if (customerName.trim().length < 2) return setError("Escribe tu nombre.");
     setSending(true);
     setError("");
-    // El "¡Orden recibida!" de la vez pasada se queda colgado si no se limpia,
-    // y un intento fallido parecía exitoso.
-    setMessage("");
+    // El recibo de la vez pasada se queda colgado si no se limpia, y un
+    // intento fallido parecía exitoso.
+    setReceipt(null);
     try {
       const order = await createPublicOrder({
         customerName,
@@ -188,12 +211,15 @@ export function PublicView() {
           productId: line.productId,
           quantity: line.quantity,
           options: line.options,
+          note: line.note,
         })),
       });
-      setMessage(`¡Orden ${order.code} recibida! Paga ${money.format(order.total)} en caja.`);
+      // El cajón NO se cierra: el código es lo único que el cliente necesita
+      // decir en caja, y antes se pintaba en un aviso arriba de la página,
+      // lejos de donde estaba parado. Se quedaba sin saber si entró su orden.
+      setReceipt({ code: order.code, total: order.total, name: customerName.trim() });
       setCustomerName("");
       setCart([]);
-      setCartOpen(false);
     } catch (reason) {
       setError(errorMessage(reason, "No pudimos crear tu orden"));
     } finally {
@@ -237,7 +263,6 @@ export function PublicView() {
         </div>
       </section>
 
-      {message && <div className="notice success sb-notice">{message}</div>}
       {error && <div className="notice error sb-notice">{error}</div>}
 
       <section className="sb-menu" id="menu">
@@ -259,14 +284,14 @@ export function PublicView() {
         {loading ? (
           <p className="sb-loading">Cargando el menú…</p>
         ) : (
-          <div className="sb-product-grid">
+          <div className="sb-product-list">
             {categoryProducts.map((product) => {
               // La disponibilidad la decide sólo el interruptor manual
               // "agotado"; el stock es un dato contable, no un bloqueo de venta.
               const outOfStock = product.soldOut;
               return (
                 <article
-                  className={`sb-product-card ${outOfStock ? "sold-out" : ""}`}
+                  className={`sb-product-item ${outOfStock ? "sold-out" : ""}`}
                   key={product.id}
                   onClick={() => !outOfStock && openProduct(product)}
                 >
@@ -276,27 +301,25 @@ export function PublicView() {
                     ) : (
                       (activeCategory?.emoji ?? "☕")
                     )}
-                    {!outOfStock && (
-                      <button
-                        className="sb-add-btn"
-                        onClick={(event) => {
-                          event.stopPropagation();
-                          openProduct(product);
-                        }}
-                        aria-label={`Agregar ${product.name}`}
-                      >
-                        +
-                      </button>
-                    )}
+                    {outOfStock && <span className="sb-stock-label">Agotado</span>}
                   </div>
                   <div className="sb-product-body">
-                    <div className="sb-product-row">
-                      <h3>{product.name}</h3>
-                      <strong>{money.format(product.price)}</strong>
-                    </div>
+                    <h3>{product.name}</h3>
                     <p>{product.description || "Preparado al momento con ingredientes de la casa."}</p>
-                    {outOfStock && <span className="sb-stock-label">Agotado por hoy</span>}
+                    <strong>{money.format(product.price)}</strong>
                   </div>
+                  {!outOfStock && (
+                    <button
+                      className="sb-add-btn"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        openProduct(product);
+                      }}
+                      aria-label={`Agregar ${product.name}`}
+                    >
+                      +
+                    </button>
+                  )}
                 </article>
               );
             })}
@@ -339,13 +362,29 @@ export function PublicView() {
       )}
 
       {cartOpen && (
-        <div className="sb-drawer-backdrop" onClick={() => setCartOpen(false)}>
+        <div className="sb-drawer-backdrop" onClick={closeCart}>
           <div className="sb-drawer" onClick={(event) => event.stopPropagation()}>
             <div className="sb-drawer-handle" />
             <div className="sb-drawer-head">
-              <h2>Tu orden</h2>
-              <button onClick={() => setCartOpen(false)} aria-label="Cerrar">✕</button>
+              <h2>{receipt ? "Orden recibida" : "Tu orden"}</h2>
+              <button onClick={closeCart} aria-label="Cerrar">✕</button>
             </div>
+            {receipt ? (
+              <div className="sb-receipt">
+                <p className="sb-receipt-eyebrow">Tu código</p>
+                <p className="sb-receipt-code">{receipt.code}</p>
+                <p className="sb-receipt-name">A nombre de {receipt.name}</p>
+                <div className="sb-receipt-total">
+                  <span>Paga en caja</span>
+                  <strong>{money.format(receipt.total)}</strong>
+                </div>
+                <p className="sb-receipt-hint">Di tu código o tu nombre en la barra.</p>
+                <button type="button" className="primary-button" onClick={closeCart}>
+                  Hacer otro pedido
+                </button>
+              </div>
+            ) : (
+            <>
             <div className="sb-drawer-lines">
               {cart.map((line) => {
                 const product = productOf(line.productId);
@@ -365,15 +404,17 @@ export function PublicView() {
                           ))}
                         </ul>
                       )}
-                      {resolveOptionGroups(product, groups).length > 0 && (
-                        <button
-                          type="button"
-                          className="sb-line-edit"
-                          onClick={() => setCustomizing({ product, line })}
-                        >
-                          Editar
-                        </button>
-                      )}
+                      {line.note && <p className="sb-line-note">“{line.note}”</p>}
+                      {/* El boton va siempre: con la nota, hasta una galleta sin
+                          opciones necesita poder corregirse. Antes solo salia si
+                          el producto tenia grupos y la nota quedaba sin arreglo. */}
+                      <button
+                        type="button"
+                        className="sb-line-edit"
+                        onClick={() => setCustomizing({ product, line })}
+                      >
+                        Editar
+                      </button>
                     </div>
                     <button
                       className="sb-drawer-remove"
@@ -426,6 +467,8 @@ export function PublicView() {
             <small>
               El método de pago se elige directamente en caja.
             </small>
+            </>
+            )}
           </div>
         </div>
       )}
@@ -437,12 +480,13 @@ export function PublicView() {
           images={optionImages}
           initial={customizing.line?.options ?? []}
           initialQuantity={customizing.line?.quantity ?? 1}
+          initialNote={customizing.line?.note ?? ""}
           onClose={() => setCustomizing(null)}
-          onConfirm={(options, quantity) => {
+          onConfirm={(options, quantity, note) => {
             // Editar un renglón lo reemplaza: se quita el viejo y se agrega con
             // lo nuevo, que de paso lo funde con otro igual si ya existía.
             if (customizing.line) removeLine(customizing.line.id);
-            addLine(customizing.product.id, options, quantity);
+            addLine(customizing.product.id, options, quantity, note);
             setCustomizing(null);
             setCartOpen(true);
           }}

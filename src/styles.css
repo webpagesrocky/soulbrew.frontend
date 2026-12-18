@@ -96,31 +96,73 @@ small { color: #6d746e; }
 .sb-eyebrow { text-transform: uppercase; letter-spacing: .16em; font-size: .68rem; font-weight: 800; margin: 0 0 .5rem; }
 
 .sb-pills { display: flex; gap: .3rem; max-width: 100%; width: max-content; margin: 0 auto 2rem; padding: .35rem; background: #f4efe7; border-radius: 99px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.sb-pills button { flex: 0 0 auto; border: 0; background: transparent; padding: .6rem 1.1rem; border-radius: 99px; font-size: .7rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #7a5c42; white-space: nowrap; }
-.sb-pills button.active { background: var(--sb-brown); color: #fff; }
+.sb-pills button { flex: 0 0 auto; border: 0; background: transparent; padding: .6rem 1.1rem; border-radius: 99px; font-family: Inter, sans-serif; font-size: .78rem; font-weight: 500; letter-spacing: .01em; color: #7a5c42; white-space: nowrap; }
+.sb-pills button.active { background: var(--sb-brown); color: #fff; font-weight: 600; }
 
 .sb-loading, .sb-empty { text-align: center; color: var(--sb-muted); padding: 2rem 0; }
-.sb-product-grid { display: grid; grid-template-columns: 1fr; gap: 1.1rem; max-width: 640px; margin: 0 auto; text-align: left; }
-.sb-product-card { background: #fff; border: 1px solid var(--sb-line); border-radius: 16px; overflow: hidden; box-shadow: 0 8px 20px rgba(43,22,13,.06); }
-.sb-product-card.sold-out { opacity: .55; }
-/* La foto manda: proporción fija 3:2, la misma que usa el ajustador del panel,
-   para que lo encuadrado sea exactamente lo que se ve aquí. */
-.sb-product-art { position: relative; aspect-ratio: 3 / 2; display: grid; place-items: center; background: linear-gradient(150deg, #e9e2d6, #d8cfc0); font-size: 3.4rem; }
+/* El menu es una lista vertical: foto chica a la izquierda, informacion a la
+   derecha, una fila por producto. Antes cada producto era una tarjeta con la
+   foto arriba a todo lo ancho, y en el telefono obligaba a hacer mucho scroll
+   para ver cuatro cosas. Un solo recuadro con filas separadas por una linea
+   pesa menos a la vista que una tarjeta por producto. */
+/* La lista va clara, del mismo mundo que el resto de la pagina: blanco sobre
+   la crema, con una sombra suave para que se lea como un pizarron apoyado y
+   no como un recuadro pegado encima. */
+.sb-product-list { --menu-line: #efe8df; max-width: 640px; margin: 0 auto; text-align: left; background: #fff; border: 1px solid #ece5db; border-radius: 16px; overflow: hidden; box-shadow: 0 18px 44px -26px rgba(29,15,8,.3); }
+.sb-product-item { display: grid; grid-template-columns: 76px minmax(0, 1fr) 2.5rem; align-items: center; gap: .85rem; padding: .8rem .9rem; border-bottom: 1px solid var(--menu-line); cursor: pointer; }
+.sb-product-item:last-child { border-bottom: 0; }
+.sb-product-item:hover { background: var(--sb-cream); }
+/* Agotado: NO se apaga el renglon entero. Un opacity general tiraba el texto
+   a 2.4:1 y en el sol no se leia. Se despinta solo la foto y el nombre sigue
+   legible, que es como se marca un agotado en una carta de verdad. */
+.sb-product-item.sold-out { cursor: default; }
+.sb-product-item.sold-out:hover { background: transparent; }
+.sb-product-item.sold-out .sb-product-art img { filter: grayscale(1); opacity: .55; }
+.sb-product-item.sold-out .sb-product-body h3 { color: #6f5a46; }
+.sb-product-item.sold-out .sb-product-body > strong { color: #8d7862; text-decoration: line-through; }
+/* La tercera columna se reserva aunque no haya boton, para que la fila
+   agotada mida igual que las demas y no rompa el ritmo de la lista. */
+.sb-product-item.sold-out::after { content: ""; }
+/* Cuadrada y del mismo tamano en toda la lista: la referencia se ve ordenada
+   justamente porque ninguna foto desentona. */
+.sb-product-art { position: relative; width: 76px; height: 76px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; background: linear-gradient(150deg, #e9e2d6, #d8cfc0); font-size: 1.9rem; }
 .sb-product-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
-/* El botón vive en el cuerpo, no sobre la foto: antes tapaba una esquina y
-   además quedaba recortado por el overflow del recuadro. */
-.sb-add-btn { position: absolute; right: .7rem; top: calc(100% + .5rem); width: 2.5rem; height: 2.5rem; border-radius: 50%; border: 1px solid var(--sb-line); background: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.12); font-size: 1.2rem; font-weight: 700; color: var(--sb-brown); display: grid; place-items: center; z-index: 1; }
-.sb-add-btn:disabled { opacity: .4; }
-/* El padding superior reserva la banda donde flota el "+", para que no pise
-   ni la foto ni el título. */
-.sb-product-body { padding: 3.4rem 1.1rem 1.1rem; }
-.sb-product-row { display: flex; justify-content: space-between; align-items: start; gap: .6rem; }
-/* Sans, igual que la ventana de personalización: los nombres largos con el
-   cold foam entre paréntesis se leen mal en serif. */
-.sb-product-row h3 { margin: 0; font-family: inherit; font-weight: 700; font-size: 1rem; letter-spacing: -.01em; line-height: 1.3; }
-.sb-product-row strong { color: var(--sb-price); white-space: nowrap; }
-.sb-product-body > p { margin: .4rem 0 0; color: var(--sb-muted); font-size: .85rem; line-height: 1.45; }
-.sb-stock-label { display: inline-block; margin-top: .6rem; color: #b1492f; font-size: .7rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; }
+.sb-product-body { min-width: 0; }
+/* Sans, igual que la ventana de personalizacion: los nombres largos con el
+   cold foam entre parentesis se leen mal en serif. */
+.sb-product-body h3 { margin: 0; color: var(--sb-brown-deep); font-family: Inter, sans-serif; font-weight: 600; font-size: 1rem; letter-spacing: -.01em; line-height: 1.3; }
+/* La descripcion no empuja la fila: dos renglones como maximo. */
+.sb-product-body > p { margin: .15rem 0 .3rem; color: #6f5a46; font-family: Inter, sans-serif; font-weight: 400; font-size: .76rem; line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sb-product-body > strong { display: block; color: var(--sb-brown); font-family: Inter, sans-serif; font-size: .97rem; font-weight: 700; }
+/* La etiqueta va encima de la foto, no debajo del precio: asi el cliente ve
+   que esta agotado antes de leer un precio que no puede pagar, y la fila
+   conserva su alto porque no agrega un renglon de texto. */
+.sb-stock-label { position: absolute; inset: auto 0 0 0; background: rgba(29,15,8,.88); color: #fff; font-family: Inter, sans-serif; font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; text-align: center; padding: .22rem 0; }
+/* El "+" vive al final de la fila. Antes flotaba sobre la foto y habia que
+   reservarle una banda de 3.4rem en el cuerpo. */
+.sb-add-btn { flex: 0 0 auto; width: 2.1rem; height: 2.1rem; border-radius: 50%; border: 1px solid #d9cab9; background: #fdfaf6; font-size: 1.1rem; font-weight: 700; color: var(--sb-brown); display: grid; place-items: center; cursor: pointer; }
+.sb-add-btn:hover { border-color: var(--sb-brown); background: var(--sb-brown); color: #fff; }
+.sb-add-btn:active { transform: scale(.92); }
+
+/* En telefono el "+" es el unico control de la fila y 34px queda corto para
+   el dedo; el encargo lo pide pequeno, asi que crece lo justo. */
+@media (max-width: 760px) {
+  .sb-add-btn { width: 2.5rem; height: 2.5rem; }
+}
+
+@media (max-width: 400px) {
+  .sb-product-item { grid-template-columns: 64px minmax(0, 1fr) auto; gap: .7rem; padding: .7rem .75rem; }
+  .sb-product-art { width: 64px; height: 64px; }
+}
+
+/* El campo de nota: rectangular, de esquinas rectas. El resto de la pagina
+   usa formas redondeadas, pero aqui se escribe y una caja de texto se lee
+   mejor cuadrada. */
+.sb-note { width: 100%; box-sizing: border-box; display: block; border: 1px solid var(--sb-line); border-radius: 0; background: #fff; padding: .6rem .7rem; font-family: Inter, sans-serif; font-size: .85rem; line-height: 1.4; color: inherit; resize: vertical; }
+.sb-note:focus { outline: 0; border-color: var(--sb-brown); }
+.sb-note-count { display: block; margin-top: .25rem; text-align: right; color: var(--sb-muted); font-size: .68rem; }
+.sb-optgroup h3 small { font-weight: 400; color: var(--sb-muted); }
+
 .sb-qty { display: inline-grid; grid-template-columns: 2rem 2.2rem 2rem; align-items: center; margin-top: .75rem; border: 1px solid var(--sb-line); border-radius: 99px; overflow: hidden; text-align: center; }
 .sb-qty button { border: 0; background: transparent; height: 2rem; font-size: 1.05rem; }
 .sb-qty button:hover { background: #f4efe7; }
@@ -153,14 +195,29 @@ small { color: #6d746e; }
 .sb-drawer-line:last-child { border-bottom: 0; }
 .sb-drawer-line-info { min-width: 0; }
 .sb-drawer-line-info strong { display: block; font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sb-drawer-line-info small { color: var(--sb-muted); font-size: .76rem; }
+/* En bloque: pegado al "Editar" se leia "$130.00 c/uEditar". */
+.sb-drawer-line-info small { display: block; color: var(--sb-muted); font-size: .76rem; }
+/* El recibo: ocupa el cajon entero cuando la orden ya se envio. El codigo es
+   lo unico que el cliente tiene que decir en caja, asi que va grande. */
+.sb-receipt { text-align: center; padding: 1.4rem 0 .4rem; }
+.sb-receipt-eyebrow { margin: 0; color: var(--sb-muted); font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .14em; }
+.sb-receipt-code { margin: .3rem 0 0; font-family: Georgia, serif; font-size: 2.3rem; line-height: 1.1; font-weight: 700; color: var(--sb-brown-deep); letter-spacing: .02em; }
+.sb-receipt-name { margin: .45rem 0 0; color: #5c4632; font-size: .92rem; }
+.sb-receipt-total { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin: 1.2rem 0 0; padding: .85rem 1rem; background: #f6efe6; border-radius: 12px; text-align: left; }
+.sb-receipt-total span { color: #5c4632; font-size: .88rem; font-weight: 650; }
+.sb-receipt-total strong { font-size: 1.3rem; color: var(--sb-brown-deep); }
+.sb-receipt-hint { margin: .8rem 0 0; color: var(--sb-muted); font-size: .8rem; }
+/* La nota del cliente se le muestra de vuelta: si escribe "sin azucar" y el
+   carrito no la repite, no tiene forma de saber que se guardo. */
+.sb-line-note { margin: .35rem 0 0; padding: .3rem .5rem; border-left: 2px solid var(--sb-tan); background: #f6efe6; color: #5c4632; font-size: .74rem; line-height: 1.45; font-style: italic; }
 .sb-drawer-remove { justify-self: end; width: 1.75rem; height: 1.75rem; border: 0; border-radius: 50%; background: #f4efe7; color: var(--sb-muted); font-size: .75rem; line-height: 1; }
 .sb-drawer-remove:hover { background: #ecdfd3; color: #a3462c; }
 .sb-drawer-line .sb-qty { margin-top: 0; }
 .sb-drawer-line-total { justify-self: end; white-space: nowrap; }
 .sb-drawer-total { display: flex; justify-content: space-between; padding: 1rem 0; font-size: 1.05rem; font-weight: 700; }
 .sb-line-options { margin: .35rem 0 0; padding-left: .9rem; color: var(--sb-muted); font-size: .74rem; line-height: 1.5; }
-.sb-line-edit { margin-top: .35rem; padding: 0; border: 0; background: none; color: var(--sb-brown); font-size: .74rem; font-weight: 800; text-decoration: underline; }
+/* El area tocable crece sin mover el texto: antes era de 34x14 px. */
+.sb-line-edit { margin: .2rem 0 -.5rem -.6rem; padding: .5rem .6rem; border: 0; background: none; color: var(--sb-brown); font-size: .74rem; font-weight: 800; text-decoration: underline; }
 
 /* Ventana de personalización: foto grande arriba, opciones abajo, total fijo
    al pie. En celular ocupa la pantalla; en escritorio queda centrada. */
@@ -214,13 +271,11 @@ small { color: #6d746e; }
 
 @media (min-width: 760px) {
   .sb-nav { display: flex; align-items: center; gap: 1.75rem; }
-  .sb-product-grid { grid-template-columns: repeat(2, 1fr); }
   .sb-footer { grid-template-columns: 1.4fr 1fr; text-align: left; }
   .sb-hero { padding: 5rem 2rem 6rem; }
 }
 
 @media (min-width: 1000px) {
-  .sb-product-grid { grid-template-columns: repeat(3, 1fr); max-width: 1100px; }
   .sb-drawer-backdrop { align-items: center; justify-content: flex-end; }
   .sb-drawer { max-width: 420px; max-height: calc(100vh - 2rem); margin: 1rem; border-radius: 22px; animation: none; }
   /* En pantallas grandes la personalización se centra como un diálogo. */
@@ -889,6 +944,10 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
 .report-line { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; font-size: 12px; border-bottom: 1px dotted var(--ref-border); }
 .report-line:last-child { border-bottom: 0; }
 .report-print { margin-top: 18px; text-align: right; }
+/* La nota del cliente en la comanda y en el recibo: es una instruccion
+   de preparacion, asi que tiene que saltar mas que una opcion. */
+.order-item-note { margin: 4px 0 0; padding: 5px 9px; border-left: 2px solid var(--ref-brown); background: #faf4ee; color: #5c3f2b; font-size: 11.5px; font-style: italic; }
+.receipt-note { font-style: italic; color: #6d4831; }
 /* Desplegar una lista larga. Un mes trae decenas de productos y 31 dias:
    se ensenan los primeros y el resto queda detras de este boton. */
 .list-more { width: 100%; margin-top: 9px; border: 1px dashed #ddcabb; border-radius: 9px; background: transparent; padding: 9px; color: #7a5c42; font-size: 11px; font-weight: 750; cursor: pointer; }
@@ -998,7 +1057,12 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
 
 /* Gestión de categorías */
 .category-list { display: grid; gap: 4px; margin-bottom: 12px; }
-.category-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--ref-border); }
+.category-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto auto auto auto; align-items: center; gap: 9px; padding: 7px 0; border-bottom: 1px solid var(--ref-border); }
+/* Al renombrar, la fila cambia de forma: dos campos y los dos botones. */
+.category-row-edit { grid-template-columns: 54px minmax(0, 1fr) auto auto; }
+.category-edit-emoji, .category-edit-name { width: 100%; min-width: 0; height: 30px; padding: 0 8px; border: 1px solid var(--ref-border); border-radius: 6px; background: #fff; font-size: 13px; color: #35231a; }
+.category-edit-emoji { text-align: center; }
+.category-edit-name { font-weight: 650; }
 .category-row:last-child { border-bottom: 0; }
 .category-emoji { font-size: 17px; text-align: center; }
 .category-row > div { min-width: 0; }
@@ -1248,4 +1312,23 @@ td small { display: block; margin-top: .25rem; max-width: 300px; }
   .close-grid { grid-template-columns: 1fr; }
   .close-head { gap: 6px; }
   .close-big strong, .close-big .close-up, .close-big .close-down { font-size: 19px; }
+}
+
+/* En telefono la fila de categoria no cabe en una linea: emoji y nombre
+   arriba, los botones envueltos debajo. Va al final del archivo a proposito,
+   para ganarle por orden a la rejilla de arriba. */
+@media (max-width: 900px) {
+  .internal-shell .category-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 10px 0;
+  }
+  .internal-shell .category-row > .category-emoji { flex: 0 0 22px; }
+  .internal-shell .category-row > div { flex: 1 1 calc(100% - 29px); }
+  .internal-shell .category-row > button { flex: 0 0 auto; }
+  .internal-shell .category-row > .category-edit-emoji { flex: 0 0 52px; }
+  .internal-shell .category-row > .category-edit-name { flex: 1 1 calc(100% - 59px); }
+  .internal-shell .category-row-edit > button { flex: 1 1 auto; }
 }
